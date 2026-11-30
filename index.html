@@ -648,7 +648,7 @@ function dashboardCodeSet(){try{return Boolean(localStorage.getItem(CODE_KEY))}c
 function localStatus(){const el=byId('sync-status-global');if(el)el.textContent=group.participants.length+' result'+(group.participants.length===1?'':'s');}
 function newParticipant(){
  if((state.stage==='quiz' || state.stage==='post') && !confirm('Start another participant? This will discard the unfinished current quiz. Completed anonymous results will remain saved.'))return;
- onlineClearTimer();onlineSession=null;byId('online-match-popup')?.remove();state=baseState();state.stage='quiz';state.quizIds=selectionForParticipant(group.nextNumber);startView=Date.now();
+ const previousOnlineToken=onlineToken();const previousOnlineSession=state.session;onlineClearTimer();onlineSession=null;if(previousOnlineToken){onlineRequest('/api/leave','POST',{token:previousOnlineToken}).catch(()=>{});try{localStorage.removeItem(onlineStorageKey(previousOnlineSession));}catch{}}byId('online-match-popup')?.remove();state=baseState();state.stage='quiz';state.quizIds=selectionForParticipant(group.nextNumber);startView=Date.now();
  const saved=persist();navigate('quiz');if(saved)notify('Starting Anonymous '+group.nextNumber+'. Earlier completed results are safe.');
 }
 function downloadGroupBackup(){
