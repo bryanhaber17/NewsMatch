@@ -88,6 +88,28 @@ button:focus-visible,select:focus-visible,.swipe-card:focus-visible,a:focus-visi
 .match-pair-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:16px 0}
 .match-pair-card{background:#f5faf8;border:1px solid #cee6e1;padding:18px;border-radius:15px}.match-pair-card h4{font-size:18px;color:var(--navy);margin:5px 0}.match-pair-card p{font-size:13px;color:#516975}.match-pair-card .match-count{color:#216b64;font-size:12px;font-weight:800}
 @media(max-width:600px){.match-panel{padding:17px}.match-top h3{font-size:19px}}
+
+/* Private opt-in online NewsMatch matchmaking */
+.online-match{background:linear-gradient(135deg,#eafaf6,#fff8f1);border:2px solid #afdcd3;border-radius:18px;padding:22px;margin:20px 0}
+.online-match h3{margin:0 0 9px;color:var(--navy);font-size:23px}
+.online-match p{color:#506a70;line-height:1.55}
+.online-match .match-status{font-weight:750;color:#2d7268}
+.online-match .match-warning{font-size:12px;color:#80594e}
+.online-match .chat-history{max-height:330px;overflow-y:auto;background:#fff;border:1px solid #d3e8e3;border-radius:13px;padding:12px;display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.online-match .chat-message{max-width:88%;align-self:flex-start;border-radius:14px 14px 14px 3px;background:#f1f5f6;padding:10px 12px;overflow-wrap:anywhere;white-space:pre-wrap;color:#24434a}
+.online-match .chat-message.mine{align-self:flex-end;background:#d4f1e7;border-radius:14px 14px 3px 14px}
+.online-match .chat-message small{display:block;color:#567078;font-size:10px;margin-top:5px}
+.online-match .chat-form{display:flex;gap:8px;margin:12px 0}
+.online-match .chat-form input{min-width:0;flex:1;padding:12px;border-radius:10px;border:1px solid #b1d5cd;font-size:14px}
+.online-match .chat-form button{flex-shrink:0}
+.online-match .chat-error{font-size:12px;color:#b04149;min-height:16px}
+.nm-match-modal{position:fixed;z-index:9999;inset:0;background:#0b1f32bc;display:flex;align-items:center;justify-content:center;padding:18px}
+.nm-match-modal .modal-box{max-width:520px;width:100%;text-align:center;background:white;border-radius:22px;padding:35px 25px;box-shadow:0 18px 60px #050d24a6}
+.nm-match-modal .modal-heart{font-size:52px;color:#e45867}
+.nm-match-modal h2{font-size:32px;color:var(--navy);margin:8px 0}
+.nm-match-modal p{color:#4f6972;line-height:1.6}
+.nm-match-modal .cta-line{justify-content:center}
+
 </style>
 </head>
 <body>
@@ -626,7 +648,7 @@ function dashboardCodeSet(){try{return Boolean(localStorage.getItem(CODE_KEY))}c
 function localStatus(){const el=byId('sync-status-global');if(el)el.textContent=group.participants.length+' result'+(group.participants.length===1?'':'s');}
 function newParticipant(){
  if((state.stage==='quiz' || state.stage==='post') && !confirm('Start another participant? This will discard the unfinished current quiz. Completed anonymous results will remain saved.'))return;
- state=baseState();state.stage='quiz';state.quizIds=selectionForParticipant(group.nextNumber);startView=Date.now();
+ onlineClearTimer();onlineSession=null;byId('online-match-popup')?.remove();state=baseState();state.stage='quiz';state.quizIds=selectionForParticipant(group.nextNumber);startView=Date.now();
  const saved=persist();navigate('quiz');if(saved)notify('Starting Anonymous '+group.nextNumber+'. Earlier completed results are safe.');
 }
 function downloadGroupBackup(){
@@ -699,8 +721,8 @@ function notify(message){let el=byId('notify');el.textContent=message;el.hidden=
 function externalSearch(query){window.open('https://www.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer')}
 function googleNews(query){window.open('https://news.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer')}
 function links(item){return `<a class="source-link" href="${safe(item.url)}" target="_blank" rel="noopener noreferrer">Read original article ↗</a><button class="source-link" data-action="research" data-id="${safe(item.id)}" type="button">Search the claim ↗</button><button class="source-link" data-action="author-search" data-id="${safe(item.id)}" type="button">Check author ↗</button>`}
-function navigate(page){if(!byId(page))return;if(active==='group'&&page!=='group')groupUnlocked=false;if(page==='results' && state.stage!=='complete'){page='quiz';notify('Finish all eight articles and the three ending questions to unlock your results.')}active=page;document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id===page));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('selected',b.dataset.go===page));if(page==='quiz')renderQuiz();if(page==='explore')renderExplore();if(page==='results')renderResults();if(page==='group')renderGroup();window.scrollTo({top:0,behavior:'instant'});}
-function quizWelcome(){return `<div class="panel assessment"><div class="kicker">READY TO SWIPE?</div><h3>Find your news match.</h3><p>No beginning questionnaire. Each round includes all three course readings and five rotating fact-check or news cases. After the cards, answer three short learning questions and see your <strong>correct and incorrect article judgments</strong> with explanations and source links.</p><div class="privacy-alert"><strong>Classroom collection:</strong> Each completed quiz is saved locally as Anonymous ${group.nextNumber}. No names or emails are requested, and nothing is sent to a server. You can close the browser and return later on this computer.</div><p class="local-status">✓ ${group.participants.length} completed participant(s) already saved</p><button class="btn main-btn" type="button" data-action="begin-swipe">Start swiping — Article 1 of 8 →</button></div>`}
+function navigate(page){if(!byId(page))return;if(active==='group'&&page!=='group')groupUnlocked=false;if(page==='results' && state.stage!=='complete'){page='quiz';notify('Finish all eight articles and the three ending questions to unlock your results.')}active=page;document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id===page));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('selected',b.dataset.go===page));if(page==='quiz')renderQuiz();if(page==='explore')renderExplore();if(page==='results'){renderResults();onlineRestore();}if(page==='group')renderGroup();window.scrollTo({top:0,behavior:'instant'});}
+function quizWelcome(){return `<div class="panel assessment"><div class="kicker">READY TO SWIPE?</div><h3>Find your news match.</h3><p>No beginning questionnaire. Each round includes all three course readings and five rotating fact-check or news cases. After the cards, answer three short learning questions and see your <strong>correct and incorrect article judgments</strong> with explanations and source links.</p><div class="privacy-alert"><strong>Classroom collection:</strong> Each completed quiz is saved locally as Anonymous ${group.nextNumber}. No names or emails are requested. Quiz results stay on this computer. If you opt into online matching after completing the quiz, only your score and an anonymous token are sent to the chat server. You can close the browser and return later on this computer.</div><p class="local-status">✓ ${group.participants.length} completed participant(s) already saved</p><button class="btn main-btn" type="button" data-action="begin-swipe">Start swiping — Article 1 of 8 →</button></div>`}
 
 function assessmentHtml(){
  const draft=state.postDraft||[],filled=draft.filter(x=>x!==null&&x!==undefined).length;
@@ -750,13 +772,110 @@ function assessmentReview(kind,answers){
  const isPre=kind==='pre';if(!Array.isArray(answers))return '';
  return `<div class="assessment-review"><h4>${isPre?'Before-quiz answers':'After-quiz answers'} · ${assessmentScore(answers)}/3 correct</h4>${ASSESSMENT.map((a,i)=>{const selected=Number(answers[i]),correct=selected===a.answer;return `<div class="review-question"><div class="review-header"><strong>Question ${i+1}: ${safe(a.q)}</strong><span class="verdict ${correct?'correct':'incorrect'}">${correct?'✓ Correct':'✕ Incorrect'}</span></div><p>Your answer: ${safe(a.options[selected]??'No answer')}</p>${correct?'':`<p><strong>Correct answer:</strong> ${safe(a.options[a.answer])}</p>`}<p class="muted">${safe(['Check original datasets and how statistics were collected, not popularity or how surprising a number sounds.','Verify images with their origin, visual context, and independent photos or video—not solely an AI detector.','Judge individual reporting by its verifiable evidence and independent confirmation, not the outlet name alone.'][i])}</p></div>`}).join('')}</div>`;
 }
+
+/* Anonymous, voluntary cross-device matching and one-to-one messaging. */
+const ONLINE_API='https://newsmatch-chat-api.onrender.com';
+let onlineTimer=null,onlineSession=null,onlineLastStatus='',onlineMatchedAnnouncement=false,onlineBusy=false;
+function onlineStorageKey(session){return 'newsmatch_online_optin_'+String(session);}
+function onlineToken(){if(!onlineSession||onlineSession!==state.session)return null;try{return localStorage.getItem(onlineStorageKey(state.session));}catch{return null;}}
+function onlineError(message){const e=byId('online-match-error');if(e)e.textContent=String(message||'');}
+function onlineMatchingRecord(){return group.participants.find(p=>p.session===state.session)||null;}
+function onlineClearTimer(){if(onlineTimer){clearInterval(onlineTimer);onlineTimer=null;}}
+async function onlineRequest(path,method,body){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),14000);
+ try{
+  const response=await fetch(ONLINE_API+path,{method:method||'GET',headers:method==='POST'?{'Content-Type':'application/json'}:{},body:method==='POST'?JSON.stringify(body):undefined,signal:ctrl.signal,cache:'no-store'});
+  const payload=await response.json().catch(()=>({error:'Unexpected server response'}));
+  if(!response.ok)throw new Error(payload.error||'Matching service unavailable');
+  return payload;
+ }finally{clearTimeout(timer);}
+}
+function onlineUi(status){
+ const area=byId('online-match-area');if(!area||state.stage!=='complete')return;
+ const current=area.querySelector('#online-chat-input')?.value||'';
+ const box=area.querySelector('.chat-history'),scrollBottom=box&&box.scrollHeight-box.scrollTop-box.clientHeight<50;
+ const p=onlineMatchingRecord(),score=p?participantScore(p):null;
+ const profile=matchProfile(score||0);
+ const common='<p class="match-warning">This optional anonymous chat uses free hosting. Conversations can disappear after server restarts. Please be respectful and avoid sharing identifying information.</p>';
+ let contents='';
+ if(status.state==='waiting'){
+  contents='<div class="kicker">SEARCHING FOR YOUR MATCH</div><h3>♥ Looking for a '+score+'/8 match…</h3><p class="match-status">Your profile: '+safe(profile.name)+'. Keep this page open or come back later. We will check for another participant with '+score+'/8.</p><div class="cta-line"><button class="btn ghost" type="button" data-action="online-check">Check for match</button><button class="btn ghost" type="button" data-action="online-leave">Leave matching</button></div>'+common;
+ }else if(status.state==='matched'){
+  contents='<div class="kicker">♥ IT’S A NEWSMATCH!</div><h3>You've been paired: '+safe(profile.pair)+'</h3><p>You and your anonymous match both scored <strong>'+score+'/8</strong>. Say hello and discuss your most interesting article!</p><div class="chat-history" role="log" aria-label="Anonymous NewsMatch conversation">'+(status.messages?.length?status.messages.map(m=>'<div class="chat-message '+(m.mine?'mine':'')+'"><strong>'+(m.mine?'You':'Your NewsMatch')+'</strong><div>'+safe(m.text)+'</div><small>'+safe(new Date(m.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))+'</small></div>').join(''):'<p class="subtle">No messages yet. Introduce yourself without sharing personal details.</p>')+'</div><form class="chat-form" id="online-chat-form"><input id="online-chat-input" aria-label="Message your NewsMatch" maxlength="600" placeholder="Send a friendly message…" autocomplete="off" required/><button type="submit" class="btn main-btn">Send</button></form><p id="online-match-error" class="chat-error" role="status"></p><div class="cta-line"><button type="button" class="btn ghost" data-action="online-leave">Leave chat</button></div>'+common;
+ }else{
+  contents='<div class="kicker">MEET YOUR NEWSMATCH · ONLINE</div><h3>♥ Find a match and chat</h3><p>Join an anonymous one-on-one chat with someone who scores '+score+'/8 on the same quiz. If someone matches your score, a “NewsMatch Found!” page will appear.</p><p>Only your score and anonymous token are sent. This is optional; no names, emails, or quiz answers are collected for matching.</p><div class="cta-line"><button class="btn main-btn" data-action="online-join" type="button">Join matching ♥</button></div><p id="online-match-error" class="chat-error" role="status"></p>'+common;
+ }
+ area.innerHTML=contents;
+ const field=byId('online-chat-input');if(field)field.value=current;
+ const nextBox=area.querySelector('.chat-history');if(nextBox&&scrollBottom)nextBox.scrollTop=nextBox.scrollHeight;
+}
+function onlinePopup(score){
+ if(byId('online-match-popup'))return;
+ const profile=matchProfile(score);
+ const overlay=document.createElement('div');
+ overlay.id='online-match-popup';overlay.className='nm-match-modal';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','NewsMatch Found');
+ overlay.innerHTML='<div class="modal-box"><div class="modal-heart" aria-hidden="true">♥ ♥</div><div class="kicker">THE PERFECT SCORE MATCH</div><h2>NEWSMATCH FOUND!</h2><p>Someone else scored <strong>'+score+'/8</strong> — just like you! Together, you are <strong>'+safe(profile.pair)+'</strong>.</p><p>You can now start an anonymous conversation about the news.</p><div class="cta-line"><button type="button" class="btn main-btn" data-action="online-open-chat">Start chatting ♥</button><button type="button" class="btn ghost" data-action="online-close-popup">Later</button></div></div>';
+ document.body.appendChild(overlay);overlay.querySelector('button')?.focus();
+}
+async function onlineCheck(){
+ const session=onlineSession,tok=onlineToken();
+ if(!tok||!session||session!==state.session||onlineBusy)return;
+ onlineBusy=true;
+ try{
+  let data;
+  try{data=await onlineRequest('/api/status?token='+encodeURIComponent(tok));}
+  catch(e){if(/Session not active/.test(e.message)){data=await onlineRequest('/api/join','POST',{token:tok,score:participantScore(onlineMatchingRecord())});}else throw e;}
+  if(onlineSession!==state.session)return;
+  const signature=JSON.stringify(data);
+  if(signature!==onlineLastStatus){onlineLastStatus=signature;if(active==='results')onlineUi(data);}
+  if(data.state==='matched'&&!onlineMatchedAnnouncement){onlineMatchedAnnouncement=true;onlinePopup(data.score);}
+  if(data.state!=='matched')onlineMatchedAnnouncement=false;
+ }catch(e){onlineError(e.message||'Unable to connect to matching service.');}
+ finally{onlineBusy=false;}
+}
+function onlineStartPolling(){
+ onlineClearTimer();onlineLastStatus='';onlineTimer=setInterval(onlineCheck,3500);onlineCheck();
+}
+async function onlineJoin(){
+ if(state.stage!=='complete')return;
+ const p=onlineMatchingRecord();if(!p){onlineError('Complete and save the quiz before finding a match.');return;}
+ const session=state.session;onlineSession=session;
+ let tok;try{tok=localStorage.getItem(onlineStorageKey(session));if(!tok){tok=crypto.randomUUID();}}catch{onlineError('Enable browser storage to keep your anonymous chat session.');return;}
+ try{
+  onlineUi({state:'waiting'});
+  const data=await onlineRequest('/api/join','POST',{token:tok,score:participantScore(p)});
+  if(onlineSession!==session)return;
+  localStorage.setItem(onlineStorageKey(session),tok);
+  onlineUi(data);onlineStartPolling();
+ }catch(e){onlineUi({state:'none'});onlineError(e.message||'Could not join matching.');}
+}
+async function onlineSend(){
+ const input=byId('online-chat-input'),msg=input?.value?.trim()||'',tok=onlineToken();
+ if(!tok||!msg)return;
+ try{const data=await onlineRequest('/api/message','POST',{token:tok,message:msg});if(input)input.value='';onlineLastStatus='';onlineUi(data);}
+ catch(e){onlineError(e.message||'Could not send message.');}
+}
+async function onlineLeave(){
+ const tok=onlineToken();onlineClearTimer();const session=state.session;onlineSession=null;onlineLastStatus='';onlineMatchedAnnouncement=false;byId('online-match-popup')?.remove();
+ try{localStorage.removeItem(onlineStorageKey(session));}catch{}
+ onlineUi({state:'none'});
+ if(tok)try{await onlineRequest('/api/leave','POST',{token:tok});}catch(e){notify('Disconnected locally. The remote session may expire separately.');}
+ onlineUi({state:'none'});
+}
+function onlineRestore(){
+ if(state.stage!=='complete')return;
+ const tok=(()=>{try{return localStorage.getItem(onlineStorageKey(state.session));}catch{return null;}})();
+ if(tok){onlineSession=state.session;onlineStartPolling();}
+ else {onlineClearTimer();onlineSession=null;onlineUi({state:'none'});}
+}
+
 function renderResults(){
  const root=byId('results-content');if(state.stage!=='complete'){
   root.innerHTML=`<div class="panel assessment"><h3>Your final results unlock after the full quiz.</h3><p>Complete all eight swipes and the three ending questions to view your results.</p><button class="btn main-btn" type="button" data-go="quiz">Continue my quiz →</button></div>`;return;
  }
  const r=state.responses,correct=r.filter(v=>v.decision===quizCase(v.id)?.best).length,incorrect=r.length-correct;
  const post=assessmentScore(state.post), reasonsUsed=Object.entries(r.reduce((a,v)=>(a[v.reason]=(a[v.reason]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);
- root.innerHTML=`<div class="result-headline"><span class="kicker">COMPLETE · ANONYMOUS ${state.anonymousNumber||group.participants.find(p=>p.session===state.session)?.number||group.nextNumber} · SAVED TO THIS COMPUTER</span><h3>You got ${correct} out of 8 correct.</h3><p>Find your news match: see your playful title and pair with anyone who earns the same score on this computer.</p></div><div class="score-strip"><div><strong>${correct} / 8</strong><span>CORRECT ARTICLE JUDGMENTS</span></div><div><strong>${incorrect} / 8</strong><span>INCORRECT OR UNSURE JUDGMENTS</span></div><div><strong>${post===null?'—':post+'/3'}</strong><span>FINAL KNOWLEDGE CHECK</span></div></div>${matchPanel(group.participants.find(p=>p.session===state.session))}<div class="results-box"><p class="muted">“Correct” means agreement with the evidence-based interpretation of this specific claim or report. A credible outlet can still make mistakes, and an unfamiliar outlet can get facts right. This is a learning exercise, not a mathematical truth score.</p><h3>Your eight article answers</h3><div>${currentQuizItems().map((i,idx)=>{const v=r.find(x=>x.id===i.id);if(!v)return `<div class="recap-item"><strong>${idx+1}. ${safe(i.title)}</strong><span class="verdict incorrect">Not answered</span></div>`;const right=v.decision===i.best;return `<div class="recap-item recap-detailed"><div><div class="review-header"><h4>${idx+1}. ${safe(i.title)}</h4><span class="verdict ${right?'correct':'incorrect'}">${right?'✓ Correct':'✕ Incorrect'}</span></div><p><strong>Your answer:</strong> ${safe(choices[v.decision])}</p><p><strong>Evidence-supported answer:</strong> ${safe(choices[i.best])}${i.kind==='claim'?' (this judges the viral claim, not the linked fact-check)':'.'}</p><p>${safe(i.explanation)}</p><p><strong>Key lesson:</strong> ${safe(i.tip)}</p></div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${safe(i.url)}">Verify source ↗</a></div>`}).join('')}</div><h3>Your final knowledge check · correct and incorrect</h3><p class="muted">These three questions check how you evaluate evidence after the activity. There is no pre-quiz or claim of measured improvement.</p>${assessmentReview('post',state.post)}<h3>Your next steps</h3><p>${r.length?`You most often selected <strong>${safe(reasonsUsed.join(' and ')||'uncertain evidence')}</strong> as the evidence clue. That's self-reported, not a measured skill.`:'Your responses will appear here after you complete the quiz.'}</p><ol class="results-list"><li>Open the original source rather than trusting a screenshot of a headline.</li><li>Find who wrote the claim and how it was verified.</li><li>Inspect primary data, dates, denominators, and corrections.</li><li>Find independent coverage of the same event or statistic.</li><li>When evidence is incomplete, say so before sharing.</li></ol><p class="notice-inline">Your completed anonymous results are automatically saved on this computer and included in the local group dashboard. Nothing is uploaded to a server.</p><div class="cta-line"><button class="btn main-btn" data-action="next-participant">Start next participant →</button><button class="btn ghost" data-go="group">View group dashboard</button><button class="btn ghost" data-action="export">Optional CSV export</button><button class="btn ghost" data-go="explore">Investigate more sources ↗</button></div></div>`;
+ root.innerHTML=`<div class="result-headline"><span class="kicker">COMPLETE · ANONYMOUS ${state.anonymousNumber||group.participants.find(p=>p.session===state.session)?.number||group.nextNumber} · SAVED TO THIS COMPUTER</span><h3>You got ${correct} out of 8 correct.</h3><p>Find your news match: see your playful title and pair with anyone who earns the same score on this computer.</p></div><div class="score-strip"><div><strong>${correct} / 8</strong><span>CORRECT ARTICLE JUDGMENTS</span></div><div><strong>${incorrect} / 8</strong><span>INCORRECT OR UNSURE JUDGMENTS</span></div><div><strong>${post===null?'—':post+'/3'}</strong><span>FINAL KNOWLEDGE CHECK</span></div></div>${matchPanel(group.participants.find(p=>p.session===state.session))}<div class="online-match" id="online-match-area" aria-live="polite"><div class="kicker">MEET YOUR NEWSMATCH · ONLINE</div><h3>♥ Find a match and chat</h3><p>Meet an anonymous classmate who earned the same score as you, even from another device. When someone matches, you'll get a special notification and a private one-to-one chat.</p><p><strong>Optional:</strong> Joining sends only your 0–8 score and an anonymous session token to the matching service. No names, email addresses, or article-by-article answers are sent. Don't share personal information in chat.</p><div class="cta-line"><button type="button" class="btn main-btn" data-action="online-join">Find my NewsMatch ♥</button></div><p class="match-warning">Chats on free hosting are temporary and may be lost when the server sleeps or restarts. You may need to rejoin.</p></div><div class="results-box"><p class="muted">“Correct” means agreement with the evidence-based interpretation of this specific claim or report. A credible outlet can still make mistakes, and an unfamiliar outlet can get facts right. This is a learning exercise, not a mathematical truth score.</p><h3>Your eight article answers</h3><div>${currentQuizItems().map((i,idx)=>{const v=r.find(x=>x.id===i.id);if(!v)return `<div class="recap-item"><strong>${idx+1}. ${safe(i.title)}</strong><span class="verdict incorrect">Not answered</span></div>`;const right=v.decision===i.best;return `<div class="recap-item recap-detailed"><div><div class="review-header"><h4>${idx+1}. ${safe(i.title)}</h4><span class="verdict ${right?'correct':'incorrect'}">${right?'✓ Correct':'✕ Incorrect'}</span></div><p><strong>Your answer:</strong> ${safe(choices[v.decision])}</p><p><strong>Evidence-supported answer:</strong> ${safe(choices[i.best])}${i.kind==='claim'?' (this judges the viral claim, not the linked fact-check)':'.'}</p><p>${safe(i.explanation)}</p><p><strong>Key lesson:</strong> ${safe(i.tip)}</p></div><a class="source-link" target="_blank" rel="noopener noreferrer" href="${safe(i.url)}">Verify source ↗</a></div>`}).join('')}</div><h3>Your final knowledge check · correct and incorrect</h3><p class="muted">These three questions check how you evaluate evidence after the activity. There is no pre-quiz or claim of measured improvement.</p>${assessmentReview('post',state.post)}<h3>Your next steps</h3><p>${r.length?`You most often selected <strong>${safe(reasonsUsed.join(' and ')||'uncertain evidence')}</strong> as the evidence clue. That's self-reported, not a measured skill.`:'Your responses will appear here after you complete the quiz.'}</p><ol class="results-list"><li>Open the original source rather than trusting a screenshot of a headline.</li><li>Find who wrote the claim and how it was verified.</li><li>Inspect primary data, dates, denominators, and corrections.</li><li>Find independent coverage of the same event or statistic.</li><li>When evidence is incomplete, say so before sharing.</li></ol><p class="notice-inline">Your completed anonymous results are automatically saved on this computer and included in the local group dashboard. Nothing is uploaded to a server.</p><div class="cta-line"><button class="btn main-btn" data-action="next-participant">Start next participant →</button><button class="btn ghost" data-go="group">View group dashboard</button><button class="btn ghost" data-action="export">Optional CSV export</button><button class="btn ghost" data-go="explore">Investigate more sources ↗</button></div></div>`;
 }
 function exportCsv(){
  const columns=['session','case_id','source_url','type','decision','source_backed_assessment','reason','confidence_1to5','elapsed_seconds','timestamp','post_score'];
@@ -773,9 +892,9 @@ function saveAssessment(form){
  state.post=answers;state.postDraft=[...answers];state.stage='complete';state.feedback=false;if(!archiveCompleted()){state.stage='post';notify('Your quiz could not be archived. Check browser storage and try again.');return;}persist();localStatus();navigate('results');notify('Saved automatically as Anonymous '+state.anonymousNumber+'. Your group dashboard has been updated!');
 }
 
-function clickAction(el){let act=el.dataset.action,id=el.dataset.id,item=ALL_ITEMS.find(c=>c.id===id);switch(act){case'begin-swipe':beginQuiz();break;case'finish-post':{const form=byId('post-form');if(form)saveAssessment(form);break;}case'submit':submitJudgment();break;case'next':nextArticle();break;case'research':if(item)externalSearch(item.search);break;case'author-search':if(item)externalSearch('"'+item.author+'" '+item.outlet+' author reporter profile credentials');break;case'news-search':if(item)googleNews(item.search);break;case'custom-search':{const q=byId('custom-'+id)?.value||item?.search;if(q)externalSearch(q);break}case'learn':{const card=byId('learn-'+el.dataset.i);const yes=card?.classList.toggle('open');el.setAttribute('aria-expanded',String(yes));el.textContent=yes?'Hide tip −':'Try this skill +';break}case'retry-sync':window.newsMatchRetrySync?.().then(()=>notify(window.newsMatchSyncStatus?.()||'Sync checked'));break;case'export':exportCsv();break;case'replay':replay();break;case'next-participant':newParticipant();break;case'set-code':case'unlock-group':handleCode(act);break;case'lock-group':groupUnlocked=false;renderGroup();break;case'backup-group':downloadGroupBackup();break;}}
+function clickAction(el){let act=el.dataset.action,id=el.dataset.id,item=ALL_ITEMS.find(c=>c.id===id);switch(act){case'online-join':onlineJoin();break;case'online-check':onlineCheck();break;case'online-leave':onlineLeave();break;case'online-open-chat':byId('online-match-popup')?.remove();navigate('results');byId('online-match-area')?.scrollIntoView({behavior:'smooth',block:'center'});break;case'online-close-popup':byId('online-match-popup')?.remove();break;case'begin-swipe':beginQuiz();break;case'finish-post':{const form=byId('post-form');if(form)saveAssessment(form);break;}case'submit':submitJudgment();break;case'next':nextArticle();break;case'research':if(item)externalSearch(item.search);break;case'author-search':if(item)externalSearch('"'+item.author+'" '+item.outlet+' author reporter profile credentials');break;case'news-search':if(item)googleNews(item.search);break;case'custom-search':{const q=byId('custom-'+id)?.value||item?.search;if(q)externalSearch(q);break}case'learn':{const card=byId('learn-'+el.dataset.i);const yes=card?.classList.toggle('open');el.setAttribute('aria-expanded',String(yes));el.textContent=yes?'Hide tip −':'Try this skill +';break}case'retry-sync':window.newsMatchRetrySync?.().then(()=>notify(window.newsMatchSyncStatus?.()||'Sync checked'));break;case'export':exportCsv();break;case'replay':replay();break;case'next-participant':newParticipant();break;case'set-code':case'unlock-group':handleCode(act);break;case'lock-group':groupUnlocked=false;renderGroup();break;case'backup-group':downloadGroupBackup();break;}}
 document.addEventListener('click',event=>{const go=event.target.closest('[data-go]');if(go){navigate(go.dataset.go);return}const action=event.target.closest('[data-action]');if(action){clickAction(action);return}const pickButton=event.target.closest('[data-pick]');if(pickButton){pick(pickButton.dataset.pick)}});
-document.addEventListener('submit',e=>{if(e.target.id==='post-form'){e.preventDefault();saveAssessment(e.target)}});
+document.addEventListener('submit',e=>{if(e.target.id==='online-chat-form'){e.preventDefault();onlineSend();return;}if(e.target.id==='post-form'){e.preventDefault();saveAssessment(e.target)}});
 document.addEventListener('change',e=>{if(e.target.id==='local-restore'&&e.target.files?.[0])restoreGroupBackup(e.target.files[0])});
 document.addEventListener('input',e=>{if(e.target.id==='filter-cases'){query=e.target.value;renderExplore()}if(e.target.id==='confidence'){state.confidence=+e.target.value;byId('confidence-label').textContent=state.confidence+' / 5'}if(e.target.id==='decision-note')state.note=e.target.value;if(e.target.id==='evidence-reason')state.reason=e.target.value});
 document.addEventListener('change',e=>{
