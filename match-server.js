@@ -10,7 +10,7 @@ function key(token){return crypto.createHash('sha256').update(token).digest('hex
 function tokenValid(token){return typeof token==='string' && /^[a-f0-9-]{32,72}$/i.test(token);}
 function respond(res,code,data,origin){res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));}
 function cleanup(){const now=Date.now();for(const [id,p] of participants){if(now-p.updatedAt>MAX_AGE){participants.delete(id);if(p.peer){const peer=participants.get(p.peer);if(peer){peer.peer=null;peer.messages=[];peer.updatedAt=now;peer.notice='Your match disconnected. You can wait for another person.';}}}}}
-function pairUp(){const pending=[...participants.values()].filter(p=>!p.peer&&!p.left).sort((a,b)=>a.joinedAt-b.joinedAt);for(const a of pending){if(a.peer)continue;const b=pending.find(x=>x!==a&&!x.peer&&!x.left&&x.score===a.score);if(!b)continue;a.peer=b.id;b.peer=a.id;a.messages=[];b.messages=[];a.notice='match';b.notice='match';a.updatedAt=b.updatedAt=Date.now();}}
+function pairUp(){const pending=[...participants.values()].filter(p=>!p.peer&&!p.left&&Date.now()-p.updatedAt<90000).sort((a,b)=>a.joinedAt-b.joinedAt);for(const a of pending){if(a.peer)continue;const b=pending.find(x=>x!==a&&!x.peer&&!x.left&&x.score===a.score);if(!b)continue;a.peer=b.id;b.peer=a.id;a.messages=[];b.messages=[];a.notice='match';b.notice='match';a.updatedAt=b.updatedAt=Date.now();}}
 function status(p){if(!p)return {state:'not_joined'};const peer=p.peer&&participants.get(p.peer);if(p.peer&&!peer){p.peer=null;p.messages=[];}return {state:p.left?'left':peer?'matched':'waiting',score:p.score,paired:!!peer,notice:p.notice||'',messages:p.messages.slice(-70).map(m=>({id:m.id,text:m.text,mine:m.sender===p.id,at:m.at})),anonymous:true};}
 function limit(req,res,id,origin){const now=Date.now(),entry=buckets.get(id)||{n:0,at:now};if(now-entry.at>60000){entry.n=0;entry.at=now;}entry.n++;buckets.set(id,entry);if(entry.n>90){respond(res,429,{error:'Too many requests. Try again shortly.'},origin);return true;}return false;}
 const server=http.createServer(async(req,res)=>{
@@ -40,7 +40,7 @@ const server=http.createServer(async(req,res)=>{
  }
  if(!existing){respond(res,404,{error:'Session not active. Rejoin to find a match.'},corsOrigin);return;}
  existing.updatedAt=Date.now();
- if(req.method==='GET'&&url.pathname==='/api/status'){respond(res,200,status(existing),corsOrigin);return;}
+ if(req.method==='GET'&&url.pathname==='/api/status'){pairUp();respond(res,200,status(existing),corsOrigin);return;}
  if(req.method==='POST'&&url.pathname==='/api/leave'){
   const peer=existing.peer&&participants.get(existing.peer);
   if(peer){peer.peer=null;peer.messages=[];peer.notice='Your partner left the chat. You can find a new match.';}
