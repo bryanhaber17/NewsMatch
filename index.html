@@ -530,16 +530,70 @@ function archiveCompleted(){
 function participantScore(p){return (p?.responses||[]).filter(r=>r.decision===quizCase(r.id)?.best).length;}
 function matchProfile(value){
  const profiles=[
-  {name:'The Gullible Scroller',pair:'The Gullible Duo',description:'Those headlines caught you this round! Your comeback strategy: find the original source and verify before swiping.'},
-  {name:'The Trusting Reader',pair:'The Trusting Twins',description:'You tend to give a claim the benefit of the doubt. Try looking for independent confirmation.'},
-  {name:'The Fast Scroller',pair:'The Fast Scrollers',description:'Quick instincts met tricky examples. Slow down and check the context behind the headline.'},
-  {name:'The Headline Hunter',pair:'The Headline Hunters',description:'You spotted some clues. Your next move is checking who wrote the story and what evidence they used.'},
-  {name:'The Cautious Scroller',pair:'The Cautious Crew',description:'You are finding your footing with credible evidence and misleading framing. Keep comparing sources.'},
-  {name:'The Curious Checker',pair:'The Curious Checkers',description:'You caught more clues than you missed. Dig into the original data when a claim feels persuasive.'},
-  {name:'The Evidence Detective',pair:'The Evidence Detectives',description:'You picked up on important source and evidence signals. Keep looking for missing context.'},
-  {name:'The Source Sleuth',pair:'The Source Sleuths',description:'Your source-checking instincts were strong on these eight cases. Keep verifying the details.'},
-  {name:'The Research Expert',pair:'The Research Experts',description:'A perfect 8/8 on this round! You carefully distinguished supported reporting from misleading claims.'}
- ];
+  {
+    "name": "The Gullible Scroller",
+    "pair": "The Gullible Duo",
+    "description": "Every one of these eight cases managed to catch you off guard. Your match knows the feeling: a confident headline, striking image, or persuasive claim can look convincing at first glance. This round is your origin story, not a judgment of your intelligence.",
+    "tip": "Before accepting a story, locate the original article, check its date, and find one independent source that addresses the same claim.",
+    "mission": "Pick one viral headline together. Trace it back to its earliest reliable source, compare it with a fact-check, and identify the exact clue you both missed."
+  },
+  {
+    "name": "The Trusting Reader",
+    "pair": "The Trusting Twins",
+    "description": "You were close to catching your first misleading stories, but several convincing details made this round difficult. A familiar logo or professional-looking page can create a sense of trust without actually proving the claim.",
+    "tip": "Ask who published the claim, whether the author is identifiable, and what primary evidence is linked rather than relying on how polished the page looks.",
+    "mission": "Each partner brings one polished-looking article. Together, check its author, publication history, and evidence before deciding how much confidence it deserves."
+  },
+  {
+    "name": "The Fast Scroller",
+    "pair": "The Fast Scrollers",
+    "description": "You caught a couple of the traps, but the rest slipped through. These eight cases reward readers who slow down long enough to separate a headline from the evidence beneath it. Your score is a snapshot of this round, not your usual reading speed.",
+    "tip": "Pause at the headline, read beyond the excerpt, and ask what relevant context or missing information could change the meaning.",
+    "mission": "Choose two surprising claims and give yourselves a three-step verification routine: source, date, and independent corroboration. Compare what changed your minds."
+  },
+  {
+    "name": "The Headline Hunter",
+    "pair": "The Headline Hunters",
+    "description": "You spotted several credibility clues, but some misleading framing still got through. You and your match have the beginnings of a solid investigation habit: questioning a claim is useful, and checking what supports it is the next step.",
+    "tip": "Compare the headline with the article body. Then distinguish direct evidence, expert interpretation, and unsupported opinion.",
+    "mission": "Swap articles with your match and rewrite each headline to reflect only what the underlying evidence can actually support."
+  },
+  {
+    "name": "The Cautious Scroller",
+    "pair": "The Cautious Crew",
+    "description": "You landed right in the middle: four judgments lined up with the evidence and four did not. That makes this a useful point to compare which clues helped you and which ones were misleading. There is plenty to explore, not a fixed personality type to assign.",
+    "tip": "When evidence points in different directions, look for the original report and say what is still uncertain instead of forcing an immediate yes-or-no conclusion.",
+    "mission": "Each choose one question you missed and independently find two credible sources. Discuss which evidence was decisive and where uncertainty remains."
+  },
+  {
+    "name": "The Curious Checker",
+    "pair": "The Curious Checkers",
+    "description": "More than half of your judgments matched the available evidence. You noticed useful signals in several cases, but a few tricky claims show why even promising instincts benefit from deeper verification.",
+    "tip": "For statistics or scientific claims, inspect the study or dataset, sample, limitations, and whether another independent source reaches a similar conclusion.",
+    "mission": "Investigate one research-heavy article together. Find the original study, identify a limitation, and explain what the study does and does not establish."
+  },
+  {
+    "name": "The Evidence Detective",
+    "pair": "The Evidence Detectives",
+    "description": "Six of your eight judgments matched the evidence, showing a strong performance on this set of cases. Your pairing is built around looking beyond first impressions and recognizing when a claim needs a better source.",
+    "tip": "Double-check the two misses: was the deciding issue a missing source, an old date, selective context, or a claim that overstated the evidence?",
+    "mission": "Each partner takes a missed case, builds a short evidence trail with primary and secondary sources, and teaches the other what changed their assessment."
+  },
+  {
+    "name": "The Source Sleuth",
+    "pair": "The Source Sleuths",
+    "description": "Seven of eight judgments matched the evidence. You navigated most of the misleading claims and credible reports in this round, and one remaining case gives you a great opportunity to sharpen your method.",
+    "tip": "Even when a source seems reputable, verify the particular claim and inspect any updates, corrections, or uncertainty before sharing it.",
+    "mission": "Team up on the one case that did not align with the evidence. Trace it through the original source, another independent report, and any fact-check or correction."
+  },
+  {
+    "name": "The Research Expert",
+    "pair": "The Research Experts",
+    "description": "A perfect eight out of eight on this round! Every judgment aligned with the evidence available for the quiz cases. You and your match have earned the playful Research Experts title for recognizing both credible reporting and misleading claims.",
+    "tip": "Keep testing your reasoning: examine primary documents, seek independent confirmation, and stay open to corrections when new evidence appears.",
+    "mission": "Challenge each other to explain how you verified one credible and one questionable article, then create a three-step fact-checking guide for your classmates."
+  }
+];
  return profiles[Math.max(0,Math.min(8,Math.round(Number(value)||0)))];
 }
 function buildMatchGroups(){
@@ -560,12 +614,12 @@ function matchPanel(p){
  const score=participantScore(p),profile=matchProfile(score);
  const pair=buildMatchGroups().find(m=>m.people.some(x=>x.session===p.session));
  const partner=pair?.people.find(x=>x.session!==p.session);
- return `<section class="match-panel" aria-label="Your NewsMatch pairing"><div class="match-top"><span class="match-heart" aria-hidden="true">♥</span><div><span class="match-label">Your news-dating profile · ${score}/8</span><h3>${safe(profile.name)}</h3></div></div><p>${safe(profile.description)}</p>${partner?`<div class="match-connection"><strong>♥ It's a NewsMatch!</strong><br/>Anonymous ${Math.min(p.number,partner.number)} + Anonymous ${Math.max(p.number,partner.number)} = <strong>${safe(profile.pair)}</strong><br/><span class="local-mini">You both scored ${score}/8.</span></div>`:`<div class="match-connection"><strong>Still looking for your NewsMatch!</strong><br/>You're waiting for another anonymous participant to score ${score}/8 on this same browser.</div>`}<p class="match-note">Just for fun: a score reflects only the eight cases shown. Different participants may have seen different rotating articles. Matches use saved sessions on this browser, not other devices.</p></section>`;
+ return `<section class="match-panel" aria-label="Your NewsMatch pairing"><div class="match-top"><span class="match-heart" aria-hidden="true">♥</span><div><span class="match-label">Your news-dating profile · ${score}/8</span><h3>${safe(profile.name)}</h3></div></div><p>${safe(profile.description)}</p><p><strong>Your next move:</strong> ${safe(profile.tip)}</p><p><strong>Challenge with your match:</strong> ${safe(profile.mission)}</p>${partner?`<div class="match-connection"><strong>♥ It's a NewsMatch!</strong><br/>Anonymous ${Math.min(p.number,partner.number)} + Anonymous ${Math.max(p.number,partner.number)} = <strong>${safe(profile.pair)}</strong><br/><span class="local-mini">You both scored ${score}/8.</span></div>`:`<div class="match-connection"><strong>Still looking for your NewsMatch!</strong><br/>You're waiting for another anonymous participant to score ${score}/8 on this same browser.</div>`}<p class="match-note">Just for fun: a score reflects only the eight cases shown. Different participants may have seen different rotating articles. Matches use saved sessions on this browser, not other devices.</p></section>`;
 }
 function groupMatchPanels(){
  if(!group.participants.length)return '';
  const matches=buildMatchGroups(), complete=matches.filter(m=>m.people.length===2), pending=matches.filter(m=>m.people.length===1);
- return `<div class="local-panel"><h3>♥ NewsMatch pairs</h3><p class="muted">People with the same score are paired in anonymous-number order. Two 8/8 results make the Research Experts; two 0/8 results make the playful Gullible Duo. No names or contact details are collected.</p>${complete.length?`<div class="match-pair-grid">${complete.map(m=>`<article class="match-pair-card"><span class="match-label">${m.score}/8 · It's a match!</span><h4>♥ ${safe(matchProfile(m.score).pair)}</h4><strong>Anonymous ${m.people[0].number} + Anonymous ${m.people[1].number}</strong><p>${safe(matchProfile(m.score).description)}</p></article>`).join('')}</div>`:'<p>No pairs yet. Two people must finish with the same score.</p>'}${pending.length?`<p class="match-count">Awaiting a partner: ${pending.map(m=>`Anonymous ${m.people[0].number} (${m.score}/8)`).join(' · ')}</p>`:''}<p class="local-subnote">Matches only include quizzes saved in this browser. Participants on different computers will not automatically appear here.</p></div>`;
+ return `<div class="local-panel"><h3>♥ NewsMatch pairs</h3><p class="muted">People with the same score are paired in anonymous-number order. Two 8/8 results make the Research Experts; two 0/8 results make the playful Gullible Duo. No names or contact details are collected.</p>${complete.length?`<div class="match-pair-grid">${complete.map(m=>`<article class="match-pair-card"><span class="match-label">${m.score}/8 · It's a match!</span><h4>♥ ${safe(matchProfile(m.score).pair)}</h4><strong>Anonymous ${m.people[0].number} + Anonymous ${m.people[1].number}</strong><p>${safe(matchProfile(m.score).description)}</p><p><strong>Your shared mission:</strong> ${safe(matchProfile(m.score).mission)}</p></article>`).join('')}</div>`:'<p>No pairs yet. Two people must finish with the same score.</p>'}${pending.length?`<p class="match-count">Awaiting a partner: ${pending.map(m=>`Anonymous ${m.people[0].number} (${m.score}/8)`).join(' · ')}</p>`:''}<p class="local-subnote">Matches only include quizzes saved in this browser. Participants on different computers will not automatically appear here.</p></div>`;
 }
 function codeHash(str){let n=2166136261;for(const ch of String(str)){n^=ch.charCodeAt(0);n=Math.imul(n,16777619)}return (n>>>0).toString(36)}
 function dashboardCodeSet(){try{return Boolean(localStorage.getItem(CODE_KEY))}catch{return false}}
