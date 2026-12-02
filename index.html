@@ -671,7 +671,7 @@ function ensurePostQuestionSelection(){
 }
 
 function archiveCompleted(){
- if(state.stage!=='complete'||state.responses.length!==currentQuizItems().length||!Array.isArray(state.post)||state.post.length!==ASSESSMENT.length)return false;
+ if(state.stage!=='complete'||state.responses.length!==currentQuizItems().length||!Array.isArray(state.post)||state.post.length!==postQuestions(state).length)return false;
  const exists=group.participants.find(p=>p.session===state.session);
  if(exists){state.anonymousNumber=exists.number;return true;}
  const number=group.nextNumber;
@@ -933,7 +933,7 @@ function saveAssessment(form){
  const answers=postQuestions(state).map((q,i)=>form.querySelector('input[name="q'+i+'"]:checked')?.value);
  const missing=answers.findIndex(x=>x===undefined);
  if(missing>=0){const error=byId('post-error');if(error)error.hidden=false;const question=byId('post-question-'+missing);question?.classList.add('assessment-missing');question?.scrollIntoView({block:'center',behavior:'smooth'});question?.querySelector('input')?.focus();notify('Question '+(missing+1)+' needs an answer before you can continue.');return;}
- state.post=answers;state.postDraft=[...answers];state.stage='complete';state.feedback=false;if(!archiveCompleted()){state.stage='post';notify('Your quiz could not be archived. Check browser storage and try again.');return;}persist();localStatus();navigate('results');notify('Saved automatically as Anonymous '+state.anonymousNumber+'. Your group dashboard has been updated!');
+ state.post=answers;state.postDraft=[...answers];state.stage='complete';state.feedback=false;if(!archiveCompleted()){state.stage='post';notify('Could not save your results. Browser storage may be blocked or full. Your answers are still on this page.');return;}persist();localStatus();navigate('results');notify('Saved automatically as Anonymous '+state.anonymousNumber+'. Your group dashboard has been updated!');
 }
 
 function clickAction(el){let act=el.dataset.action,id=el.dataset.id,item=ALL_ITEMS.find(c=>c.id===id);switch(act){case'begin-swipe':beginQuiz();break;case'finish-post':{const form=byId('post-form');if(form)saveAssessment(form);break;}case'submit':submitJudgment();break;case'next':nextArticle();break;case'research':if(item)externalSearch(item.search);break;case'author-search':if(item)externalSearch('"'+item.author+'" '+item.outlet+' author reporter profile credentials');break;case'news-search':if(item)googleNews(item.search);break;case'custom-search':{const q=byId('custom-'+id)?.value||item?.search;if(q)externalSearch(q);break}case'learn':{const card=byId('learn-'+el.dataset.i);const yes=card?.classList.toggle('open');el.setAttribute('aria-expanded',String(yes));el.textContent=yes?'Hide tip −':'Try this skill +';break}case'retry-sync':window.newsMatchRetrySync?.().then(()=>notify(window.newsMatchSyncStatus?.()||'Sync checked'));break;case'export':exportCsv();break;case'replay':replay();break;case'next-participant':newParticipant();break;case'set-code':case'unlock-group':handleCode(act);break;case'lock-group':groupUnlocked=false;renderGroup();break;case'backup-group':downloadGroupBackup();break;}}
