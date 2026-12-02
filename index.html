@@ -483,12 +483,30 @@ const CLASS_QUIZ_CASES = [
 ];
 const ALL_QUIZ_CASES = [...CASES, ...CLASS_QUIZ_CASES];
 const quizCase = id => ALL_QUIZ_CASES.find(c=>c.id===id);
-/* For each numbered participant, choose five of the original eight cases.
-   Step by 3 for variety without using personal data or changing stored cases. */
+/* Always include the same three assigned class readings. Randomly rotate
+   five distinct cases from the eight other quiz cases for every new session.
+   Favor articles that previous local participants have seen less often. */
+function shuffleQuizCases(ids){
+ const result=[...ids];
+ for(let i=result.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [result[i],result[j]]=[result[j],result[i]];
+ }
+ return result;
+}
 function selectionForParticipant(number){
- const start=((Math.max(1,Number(number)||1)-1)*3)%CASES.length;
- const rotate=Array.from({length:5},(_,i)=>CASES[(start+i)%CASES.length].id);
- return [rotate[0],CLASS_QUIZ_CASES[0].id,rotate[1],rotate[2],CLASS_QUIZ_CASES[1].id,rotate[3],CLASS_QUIZ_CASES[2].id,rotate[4]];
+ const usage=new Map(CASES.map(item=>[item.id,0]));
+ const completed=Array.isArray(group?.participants)?group.participants:[];
+ for(const participant of completed){
+  const prior=Array.isArray(participant.quizIds)?participant.quizIds:(participant.responses||[]).map(r=>r.id);
+  for(const id of new Set(prior)){
+   if(usage.has(id))usage.set(id,usage.get(id)+1);
+  }
+ }
+ const rotated=shuffleQuizCases(CASES.map(item=>item.id))
+  .sort((a,b)=>usage.get(a)-usage.get(b));
+ const five=shuffleQuizCases(rotated.slice(0,5));
+ return [five[0],CLASS_QUIZ_CASES[0].id,five[1],five[2],CLASS_QUIZ_CASES[1].id,five[3],CLASS_QUIZ_CASES[2].id,five[4]];
 }
 function currentQuizItems(){
  const ids=Array.isArray(state.quizIds)&&state.quizIds.length===8?state.quizIds:CASES.map(c=>c.id);
