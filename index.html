@@ -586,7 +586,23 @@ const CLASS_QUIZ_CASES = [
     bestReason:'Primary source or dataset'
   }
 ];
-const ALL_QUIZ_CASES = [...CASES, ...CLASS_QUIZ_CASES];
+/* Quiz pool: three fixed class readings and seventeen other linked sources. */
+const EXTRA_QUIZ_DETAILS={"nasa-2025-extra":{"best":"credible","question":"Can NASA's 2025 temperature ranking be traced to published data?","explanation":"NASA publishes its data analysis and references independent scientific comparisons.","nuance":"Methods and baselines may differ among agencies.","tip":"Compare observation periods and uncertainty."},"noaa-2025-extra":{"best":"credible","question":"Does NOAA provide a checkable basis for its 2025 global temperature ranking?","explanation":"NOAA documents climate analysis for the period and its findings.","nuance":"A ranking applies to a particular dataset and period.","tip":"Check time range and reference baseline."},"tsunami-fake-extra":{"best":"questionable","question":"Does the viral video compilation genuinely show the July 2025 Russian tsunami?","explanation":"Full Fact traced misleading clips to earlier circulation and AI-generated content.","nuance":"A real tsunami does not authenticate every viral video.","tip":"Trace the earliest upload."},"japan-video-extra":{"best":"questionable","question":"Does the viral CCTV video show the April 2026 earthquake in Japan?","explanation":"AFP traced the clip to an earlier upload in 2025.","nuance":"A real earthquake does not validate unrelated video.","tip":"Search for earlier versions and timestamps."},"myanmar-video-extra":{"best":"questionable","question":"Is the viral footage reliable evidence of Myanmar's March 2025 earthquake aftermath?","explanation":"AFP linked the clip to an account associated with AI-generated footage.","nuance":"The disaster itself was real, regardless of this video's authenticity.","tip":"Inspect uploader history and independent footage."},"copernicus-2025-extra":{"best":"credible","question":"Can the Copernicus 2025 temperature ranking be checked with other scientific analyses?","explanation":"Copernicus provides a report and reference periods that can be compared with NASA data.","nuance":"The data may overlap even across different agencies.","tip":"Compare baseline definitions and methods."},"ap-verify-extra":{"best":"credible","question":"Does AP describe methods its newsrooms use to verify images and videos?","explanation":"AP publishes a description of its newsroom verification processes.","nuance":"Stated practices do not prove all AP stories correct.","tip":"Check a specific fact-check applying those practices."},"nlp-extra":{"best":"credible","question":"Does the News Literacy Project offer source-checking exercises?","explanation":"The News Literacy Project publishes lessons and exercises for evaluating news credibility.","nuance":"A teaching resource is not proof that a given claim is true.","tip":"Use its criteria and then inspect the original evidence."},"dig-extra":{"best":"credible","question":"Does the Digital Inquiry Group provide research about lateral reading?","explanation":"The Digital Inquiry Group links research studies and educational methods on lateral reading.","nuance":"A research listing is only a starting point for reviewing actual findings.","tip":"Read the study that supports a particular recommendation."}};
+const EXTRA_QUIZ_CASES=EXTRA_SOURCES.filter(x=>EXTRA_QUIZ_DETAILS[x.id]).map(item=>{
+ const d=EXTRA_QUIZ_DETAILS[item.id];
+ return {...item,...d,
+  authorNote:'The credited author or organization is '+item.author+'. Investigate the byline before judging credibility.',
+  sourceNote:item.outlet+' publishes the source linked here. Its name is context, not proof of the claim.',
+  evidenceNote:item.summary+' The linked material should be checked against the specific claim.',
+  framingNote:item.kind==='claim'?'Judge the viral claim, not the fact-check article reporting on it.':'Check context before generalizing the report.',
+  contextNote:'The source date is '+item.date+'. Check when the underlying event or observation occurred.',
+  evidenceLabels:['Original source or provenance','Caption or headline alone','Popularity or shares'],
+  rubric:{author:'Author or organization named',publisher:'Publisher identified',evidence:'Underlying material available',corroboration:'Check independent sources',framing:'Context and dates matter'},
+  bestReason:item.kind==='claim'?'Source provenance':'Primary source or dataset'
+ };
+});
+const ROTATING_QUIZ_CASES=[...CASES,...EXTRA_QUIZ_CASES];
+const ALL_QUIZ_CASES=[...ROTATING_QUIZ_CASES,...CLASS_QUIZ_CASES];
 const quizCase = id => ALL_QUIZ_CASES.find(c=>c.id===id);
 /* Always include the same three assigned class readings. Randomly rotate
    five distinct cases from the eight other quiz cases for every new session.
@@ -600,7 +616,7 @@ function shuffleQuizCases(ids){
  return result;
 }
 function selectionForParticipant(number){
- const usage=new Map(CASES.map(item=>[item.id,0]));
+ const usage=new Map(ROTATING_QUIZ_CASES.map(item=>[item.id,0]));
  const completed=Array.isArray(group?.participants)?group.participants:[];
  for(const participant of completed){
   const prior=Array.isArray(participant.quizIds)?participant.quizIds:(participant.responses||[]).map(r=>r.id);
@@ -608,13 +624,13 @@ function selectionForParticipant(number){
    if(usage.has(id))usage.set(id,usage.get(id)+1);
   }
  }
- const rotated=shuffleQuizCases(CASES.map(item=>item.id))
+ const rotated=shuffleQuizCases(ROTATING_QUIZ_CASES.map(item=>item.id))
   .sort((a,b)=>usage.get(a)-usage.get(b));
  const five=shuffleQuizCases(rotated.slice(0,5));
  return [five[0],CLASS_QUIZ_CASES[0].id,five[1],five[2],CLASS_QUIZ_CASES[1].id,five[3],CLASS_QUIZ_CASES[2].id,five[4]];
 }
 function currentQuizItems(){
- const ids=Array.isArray(state.quizIds)&&state.quizIds.length===8?state.quizIds:CASES.map(c=>c.id);
+ const ids=Array.isArray(state.quizIds)&&state.quizIds.length===8?state.quizIds:selectionForParticipant(group.nextNumber);
  return ids.map(quizCase).filter(Boolean);
 }
 const ALL_ITEMS = [...CASES, ...EXTRA_SOURCES];
@@ -819,7 +835,7 @@ function renderGroup(){
  const finalTotal=group.participants.reduce((sum,p)=>sum+assessmentScore(p.post,p),0);
  const plural=n===1?'participant':'participants';
  // A changing article pool makes it essential to count only participants who saw each card.
- const summaries=[...CLASS_QUIZ_CASES,...CASES].filter(c=>group.participants.some(p=>p.responses.some(r=>r.id===c.id)));
+ const summaries=[...CLASS_QUIZ_CASES,...ROTATING_QUIZ_CASES].filter(c=>group.participants.some(p=>p.responses.some(r=>r.id===c.id)));
  const table=summaries.map((c,i)=>{
   const responses=group.participants.map(p=>p.responses.find(r=>r.id===c.id)).filter(Boolean);
   const seen=responses.length,yes=responses.filter(r=>r.decision==='credible').length,no=responses.filter(r=>r.decision==='questionable').length,un=seen-yes-no;
@@ -858,7 +874,7 @@ function externalSearch(query){window.open('https://www.google.com/search?q='+en
 function googleNews(query){window.open('https://news.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer')}
 function links(item){return `<a class="source-link" href="${safe(item.url)}" target="_blank" rel="noopener noreferrer">Read original article ↗</a><button class="source-link" data-action="research" data-id="${safe(item.id)}" type="button">Search the claim ↗</button><button class="source-link" data-action="author-search" data-id="${safe(item.id)}" type="button">Check author ↗</button>`}
 function navigate(page){if(!byId(page))return;if(active==='group'&&page!=='group')groupUnlocked=false;if(page==='results' && state.stage!=='complete'){page='quiz';notify('Finish all eight articles and the three ending questions to unlock your results.')}active=page;document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id===page));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('selected',b.dataset.go===page));if(page==='quiz')renderQuiz();if(page==='explore')renderExplore();if(page==='results')renderResults();if(page==='group')renderGroup();window.scrollTo({top:0,behavior:'instant'});}
-function quizWelcome(){return `<div class="panel assessment"><div class="kicker">READY TO SWIPE?</div><h3>Find your news match.</h3><p>No beginning questionnaire. Each round includes all three course readings and five rotating fact-check or news cases. After the cards, answer three short learning questions and see your <strong>correct and incorrect article judgments</strong> with explanations and source links.</p><div class="privacy-alert"><strong>Classroom collection:</strong> Each completed quiz is saved locally as Anonymous ${group.nextNumber}. No names or emails are requested. Quiz results stay on this computer. If you opt into online matching after completing the quiz, only your score and an anonymous token are sent to the chat server. You can close the browser and return later on this computer.</div><p class="local-status">✓ ${group.participants.length} completed participant(s) already saved</p><button class="btn main-btn" type="button" data-action="begin-swipe">Start swiping — Article 1 of 8 →</button></div>`}
+function quizWelcome(){return `<div class="panel assessment"><div class="kicker">READY TO SWIPE?</div><h3>Find your news match.</h3><p>No beginning questionnaire. Each round includes all three course readings and five rotating fact-check or news cases. After the cards, answer three short learning questions and see your <strong>correct and incorrect article judgments</strong> with explanations and source links.</p><div class="privacy-alert"><strong>Classroom collection:</strong> Each completed quiz is saved locally as Anonymous ${group.nextNumber}. No names or emails are requested. Quiz results stay on this computer. You can close the browser and return later on this computer.</div><p class="local-status">✓ ${group.participants.length} completed participant(s) already saved</p><button class="btn main-btn" type="button" data-action="begin-swipe">Start swiping — Article 1 of 8 →</button></div>`}
 
 function assessmentHtml(){
  const draft=state.postDraft||[],filled=draft.filter(x=>x!==null&&x!==undefined).length;
