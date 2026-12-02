@@ -652,7 +652,7 @@ function selectPostQuestions(){
   for(const id of new Set(postQuestionIds(person)))counts.set(id,(counts.get(id)||0)+1);
  }
  const shuffled=shuffleQuizCases(ASSESSMENT.map(q=>q.id));
- return shuffled.sort((a,b)=>counts.get(a)-counts.get(b)).slice(0,3).sort(()=>Math.random()-.5);
+ return shuffleQuizCases(shuffled.sort((a,b)=>counts.get(a)-counts.get(b)).slice(0,3));
 }
 
 function archiveCompleted(){
