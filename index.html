@@ -394,11 +394,117 @@ const LEARN = [
 ];
 
 const ASSESSMENT = [
- {q:'You find a surprising statistic in a post. What is the best next step?', options:['Check the original dataset, its dates and its denominator','Trust it if lots of people liked it','Reject it because the number sounds extreme'],answer:0},
- {q:'A photo looks realistic. What best helps verify it?',options:['One AI-detector score','Original image source and independent footage','The number of shares'],answer:1},
- {q:'A known publication reports a claim. What should you do?',options:['Assume it is true','Assume all media are unreliable','Check the particular article’s evidence and cross-check its claims'],answer:2}
+  {
+    "id": "q1",
+    "q": "You find a surprising statistic in a post. What is the best next step?",
+    "options": [
+      "Check the original dataset, its dates and its denominator",
+      "Trust it if lots of people liked it",
+      "Reject it because the number sounds extreme"
+    ],
+    "answer": 0,
+    "explanation": "Check original datasets and how statistics were collected, not popularity or how surprising a number sounds."
+  },
+  {
+    "id": "q2",
+    "q": "A photo looks realistic. What best helps verify it?",
+    "options": [
+      "One AI-detector score",
+      "Original image source and independent footage",
+      "The number of shares"
+    ],
+    "answer": 1,
+    "explanation": "Verify images with their origin, visual context, and independent photos or video—not solely an AI detector."
+  },
+  {
+    "id": "q3",
+    "q": "A known publication reports a claim. What should you do?",
+    "options": [
+      "Assume it is true",
+      "Assume all media are unreliable",
+      "Check the particular article’s evidence and cross-check its claims"
+    ],
+    "answer": 2,
+    "explanation": "Judge individual reporting by its verifiable evidence and independent confirmation, not the outlet name alone."
+  },
+  {
+    "id": "q4",
+    "q": "A viral post quotes a study but provides no link. What should you look for first?",
+    "options": [
+      "An influencer summarizing the same post",
+      "The original study and its methods",
+      "More comments agreeing with the claim"
+    ],
+    "answer": 1,
+    "explanation": "The original study lets you examine the sample, methods, and actual findings."
+  },
+  {
+    "id": "q5",
+    "q": "A headline says a number doubled. Which missing detail matters most?",
+    "options": [
+      "The size of the original number and the comparison period",
+      "Whether the headline uses an exciting adjective",
+      "Whether the post was shared during the weekend"
+    ],
+    "answer": 0,
+    "explanation": "A percentage or relative change can mislead without its starting value and time period."
+  },
+  {
+    "id": "q6",
+    "q": "A dramatic video is said to show today's event. How do you check that claim?",
+    "options": [
+      "Trust the uploader's timestamp",
+      "Judge it by the video's apparent quality",
+      "Search for earlier versions and independent reporting"
+    ],
+    "answer": 2,
+    "explanation": "Earlier uploads and independent reports help establish whether a clip is old or miscaptioned."
+  },
+  {
+    "id": "q7",
+    "q": "Two articles make conflicting claims about the same research. What is the best approach?",
+    "options": [
+      "Compare both articles with the original research",
+      "Accept the report with the most shares",
+      "Assume the truth is exactly halfway between them"
+    ],
+    "answer": 0,
+    "explanation": "Reading the original research reveals what was measured and whether either article overstates it."
+  },
+  {
+    "id": "q8",
+    "q": "A screenshot of a headline has no visible date. What should you do?",
+    "options": [
+      "Assume the headline describes a current event",
+      "Find the original dated article and check for updates",
+      "Treat the screenshot as false automatically"
+    ],
+    "answer": 1,
+    "explanation": "An original publication date and any later updates are essential context for a circulating headline."
+  },
+  {
+    "id": "q9",
+    "q": "An article links several sources. What makes those links useful evidence?",
+    "options": [
+      "They appear on a professional-looking site",
+      "There are at least five links",
+      "The linked material actually supports the specific claims"
+    ],
+    "answer": 2,
+    "explanation": "Citations matter only when their underlying content supports the point being made."
+  },
+  {
+    "id": "q10",
+    "q": "A post makes you feel angry and urges you to share immediately. What's the best response?",
+    "options": [
+      "Pause and verify the claim through reliable sources",
+      "Share it first and check it afterward",
+      "Reject it solely because it uses emotional wording"
+    ],
+    "answer": 0,
+    "explanation": "Emotional wording is a reason to slow down and verify, not proof that a claim is true or false."
+  }
 ];
-
 </script>
   <script>
 /* Additional verified public resources. Supplemental research library only:
@@ -515,7 +621,7 @@ const ALL_ITEMS = [...CASES, ...EXTRA_SOURCES];
 const choices = {credible:'Credible',questionable:'Questionable',insufficient:'Insufficient information'};
 const reasons = ['Primary source or dataset','Independent corroboration','Source provenance','Missing context or framing','Author or publisher transparency','No verifiable support','Other / uncertain'];
 const safe = x => String(x ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function baseState(){return {version:1,session:'nm-'+(globalThis.crypto?.randomUUID?.().replaceAll('-','') || Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('')),stage:'welcome',index:0,responses:[],pre:null,post:null,preDraft:[],postDraft:[],feedback:false,decision:'',confidence:3,reason:'',note:'',shareConsent:false,startedAt:Date.now()}}
+function baseState(){return {version:1,postIds:null,session:'nm-'+(globalThis.crypto?.randomUUID?.().replaceAll('-','') || Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('')),stage:'welcome',index:0,responses:[],pre:null,post:null,preDraft:[],postDraft:[],feedback:false,decision:'',confidence:3,reason:'',note:'',shareConsent:false,startedAt:Date.now()}}
 let state = baseState();
 try { const saved=JSON.parse(localStorage.getItem(KEY)||'null'); if(saved?.version===1 && Array.isArray(saved.responses) && Number.isInteger(saved.index)) state={...baseState(),...saved,index:Math.min(8,Math.max(0,saved.index))}; } catch(e){console.warn('NewsMatch progress could not be loaded',e)}
 if(state.stage==='pre'){state.stage='welcome';state.preDraft=[];}
@@ -532,12 +638,29 @@ function saveGroup(next){
  try {localStorage.setItem(GROUP_KEY,JSON.stringify(next));group=next;return true;}
  catch(e){notify('Could not save participant results on this browser. Check storage settings.');return false;}
 }
+/* Every participant gets 3 questions from a 10-question bank.
+   Existing saved three-question runs without postIds continue using the original q1–q3. */
+const LEGACY_POST_IDS=['q1','q2','q3'];
+function postQuestionIds(record){
+ const ids=record&&Array.isArray(record.postIds)?record.postIds:null;
+ return ids&&ids.length===3&&new Set(ids).size===3&&ids.every(id=>ASSESSMENT.some(q=>q.id===id))?ids:LEGACY_POST_IDS;
+}
+function postQuestions(record){return postQuestionIds(record).map(id=>ASSESSMENT.find(q=>q.id===id));}
+function selectPostQuestions(){
+ const counts=new Map(ASSESSMENT.map(q=>[q.id,0]));
+ for(const person of group.participants){
+  for(const id of new Set(postQuestionIds(person)))counts.set(id,(counts.get(id)||0)+1);
+ }
+ const shuffled=shuffleQuizCases(ASSESSMENT.map(q=>q.id));
+ return shuffled.sort((a,b)=>counts.get(a)-counts.get(b)).slice(0,3).sort(()=>Math.random()-.5);
+}
+
 function archiveCompleted(){
  if(state.stage!=='complete'||state.responses.length!==currentQuizItems().length||!Array.isArray(state.post)||state.post.length!==ASSESSMENT.length)return false;
  const exists=group.participants.find(p=>p.session===state.session);
  if(exists){state.anonymousNumber=exists.number;return true;}
  const number=group.nextNumber;
- const p={session:state.session,number,completedAt:new Date().toISOString(),quizIds:currentQuizItems().map(x=>x.id),post:state.post.map(Number),responses:state.responses.map(r=>({id:r.id,decision:r.decision,reason:r.reason,confidence:r.confidence,elapsedSeconds:r.elapsedSeconds,timestamp:r.timestamp}))};
+ const p={session:state.session,number,completedAt:new Date().toISOString(),quizIds:currentQuizItems().map(x=>x.id),post:state.post.map(Number),postIds:postQuestionIds(state),responses:state.responses.map(r=>({id:r.id,decision:r.decision,reason:r.reason,confidence:r.confidence,elapsedSeconds:r.elapsedSeconds,timestamp:r.timestamp}))};
  const next={version:1,nextNumber:number+1,participants:[...group.participants,p]};
  if(!saveGroup(next))return false;
  state.anonymousNumber=number;return true;
@@ -646,7 +769,7 @@ function dashboardCodeSet(){try{return Boolean(localStorage.getItem(CODE_KEY))}c
 function localStatus(){const el=byId('sync-status-global');if(el)el.textContent=group.participants.length+' result'+(group.participants.length===1?'':'s');}
 function newParticipant(){
  if((state.stage==='quiz' || state.stage==='post') && !confirm('Start another participant? This will discard the unfinished current quiz. Completed anonymous results will remain saved.'))return;
- state=baseState();state.stage='quiz';state.quizIds=selectionForParticipant(group.nextNumber);startView=Date.now();
+ state=baseState();state.stage='quiz';state.quizIds=selectionForParticipant(group.nextNumber);state.postIds=selectPostQuestions();startView=Date.now();
  const saved=persist();navigate('quiz');if(saved)notify('Starting Anonymous '+group.nextNumber+'. Earlier completed results are safe.');
 }
 function downloadGroupBackup(){
@@ -678,7 +801,7 @@ function renderGroup(){
  }
  const n=group.participants.length,total=group.participants.reduce((sum,p)=>sum+p.responses.length,0);
  const correct=group.participants.reduce((sum,p)=>sum+p.responses.filter(r=>r.decision===quizCase(r.id)?.best).length,0);
- const finalTotal=group.participants.reduce((sum,p)=>sum+assessmentScore(p.post),0);
+ const finalTotal=group.participants.reduce((sum,p)=>sum+assessmentScore(p.post,p),0);
  const plural=n===1?'participant':'participants';
  // A changing article pool makes it essential to count only participants who saw each card.
  const summaries=[...CLASS_QUIZ_CASES,...CASES].filter(c=>group.participants.some(p=>p.responses.some(r=>r.id===c.id)));
@@ -693,10 +816,10 @@ function renderGroup(){
  ${groupMatchPanels()}
  ${n?`<div class="local-panel"><h3>Every anonymous participant</h3><p class="muted">Select someone to see their exact eight articles, answers, evidence choices and final questions.</p>${group.participants.map(p=>{
  const hits=p.responses.filter(r=>r.decision===quizCase(r.id)?.best).length;
- return `<details><summary><strong>Anonymous ${p.number}</strong> · ${hits}/8 · ${safe(matchProfile(hits).name)} · ${assessmentScore(p.post)}/3 final questions <span class="local-mini">(${safe(new Date(p.completedAt).toLocaleString())})</span></summary><div class="local-panel" style="border-color:#e8edef">${matchPanel(p)}${p.responses.map((answer,i)=>{
+ return `<details><summary><strong>Anonymous ${p.number}</strong> · ${hits}/8 · ${safe(matchProfile(hits).name)} · ${assessmentScore(p.post,p)}/3 final questions <span class="local-mini">(${safe(new Date(p.completedAt).toLocaleString())})</span></summary><div class="local-panel" style="border-color:#e8edef">${matchPanel(p)}${p.responses.map((answer,i)=>{
   const c=quizCase(answer.id),right=Boolean(c)&&answer.decision===c.best;
   return `<div class="local-answer"><div><strong>${i+1}. ${safe(c?.title||answer.id)}</strong><div class="local-mini">Answer: ${safe(choices[answer.decision]||'No answer')} · Supported: ${safe(choices[c?.best]||'Not available')}</div><div class="local-mini">Evidence clue: ${safe(answer.reason||'Not specified')}</div></div><span class="verdict ${right?'correct':'incorrect'}">${right?'✓ Correct':'Review'}</span></div>`;
- }).join('')}<h4>Final three-question check: ${assessmentScore(p.post)} / 3</h4>${ASSESSMENT.map((q,i)=>`<p class="local-mini"><strong>${i+1}. ${safe(q.q)}</strong><br/>Answer: ${safe(q.options[Number(p.post[i])]||'Not answered')} ${Number(p.post[i])===q.answer?'✓ Correct':'· Review'}</p>`).join('')}</div></details>`;
+ }).join('')}<h4>Final three-question check: ${assessmentScore(p.post,p)} / 3</h4>${postQuestions(p).map((q,i)=>`<p class="local-mini"><strong>${i+1}. ${safe(q.q)}</strong><br/>Answer: ${safe(q.options[Number(p.post[i])]||'Not answered')} ${Number(p.post[i])===q.answer?'✓ Correct':'· Review'}</p>`).join('')}</div></details>`;
  }).join('')}</div>`:''}
  <div class="local-panel"><h3>Run another participant</h3><p>Use the same laptop and browser. Starting another quiz does <strong>not</strong> erase any completed anonymous responses.</p><div class="cta-line"><button type="button" class="btn main-btn" data-action="next-participant">Start Anonymous ${group.nextNumber} →</button><button type="button" class="btn ghost" data-action="backup-group">Back up group results (optional)</button><button type="button" class="btn ghost" data-action="lock-group">Lock dashboard</button></div><details><summary>Restore saved results from a backup</summary><p>Use this only if browser storage was cleared or you're moving your results to a different computer. Existing records won't be deleted.</p><input id="local-restore" type="file" accept="application/json,.json" aria-label="Choose NewsMatch backup file" /></details><p class="local-subnote">Saved in your browser's local storage, not on a server. Closing the laptop is fine. Incognito/private browsing, clearing website data, or changing browsers can hide or delete results. Optional backups help protect them.</p></div>`;
 }
@@ -724,7 +847,7 @@ function quizWelcome(){return `<div class="panel assessment"><div class="kicker"
 
 function assessmentHtml(){
  const draft=state.postDraft||[],filled=draft.filter(x=>x!==null&&x!==undefined).length;
- return `<form class="panel assessment" id="post-form" novalidate><div class="kicker">FINAL STEP · BEFORE YOUR RESULTS</div><h3>Three questions after the quiz</h3><p class="subtext">Answer all three. Your selections save locally as you go, then you can review your eight swipes and final score.</p><p class="assessment-count" id="post-count" aria-live="polite">${filled} of 3 answered</p>${ASSESSMENT.map((a,i)=>`<fieldset id="post-question-${i}"><legend>${i+1}. ${safe(a.q)}</legend>${a.options.map((o,j)=>`<label class="answer-option"><input type="radio" name="q${i}" value="${j}" ${String(draft[i])===String(j)?'checked':''} /> ${safe(o)}</label>`).join('')}</fieldset>`).join('')}<p class="assessment-error" id="post-error" role="alert" hidden>Please answer all three questions before submitting.</p><div class="assessment-controls"><button class="btn main-btn" type="button" data-action="finish-post">Submit 3 answers & see my results →</button></div></form>`;
+ return `<form class="panel assessment" id="post-form" novalidate><div class="kicker">FINAL STEP · BEFORE YOUR RESULTS</div><h3>Three questions after the quiz</h3><p class="subtext">Answer all three. Your selections save locally as you go, then you can review your eight swipes and final score.</p><p class="assessment-count" id="post-count" aria-live="polite">${filled} of 3 answered</p>${postQuestions(state).map((a,i)=>`<fieldset id="post-question-${i}"><legend>${i+1}. ${safe(a.q)}</legend>${a.options.map((o,j)=>`<label class="answer-option"><input type="radio" name="q${i}" value="${j}" ${String(draft[i])===String(j)?'checked':''} /> ${safe(o)}</label>`).join('')}</fieldset>`).join('')}<p class="assessment-error" id="post-error" role="alert" hidden>Please answer all three questions before submitting.</p><div class="assessment-controls"><button class="btn main-btn" type="button" data-action="finish-post">Submit 3 answers & see my results →</button></div></form>`;
 }
 
 function showDecision(item){return `<div class="panel decide-panel" id="decide-panel"><h3>Swipe to make your call</h3><p class="muted">${safe(item.question)} Open the source and investigate the evidence before deciding. Your swipe or button tap immediately saves a response and reveals feedback.</p><div class="swipe-instruction"><strong>← Swipe left</strong> if the claim/report seems questionable <span>·</span> <strong>Swipe right →</strong> if you think it is credible.</div><label class="f-label" for="evidence-reason">Optional: which clue will guide your judgment?</label><select id="evidence-reason" class="field"><option value="">Choose a clue, or answer after swiping…</option>${reasons.map(r=>`<option value="${safe(r)}" ${state.reason===r?'selected':''}>${safe(r)}</option>`).join('')}</select><label class="f-label" for="confidence">Your confidence: <strong id="confidence-label">${state.confidence} / 5</strong></label><input aria-label="Confidence level" class="confidence" id="confidence" type="range" min="1" max="5" value="${state.confidence}"/><label class="f-label" for="decision-note">Private reasoning (optional; saved on this device only)</label><textarea id="decision-note" class="textarea" maxlength="400" rows="2" placeholder="What detail made you pause or trust the article?">${safe(state.note)}</textarea><p class="fineprint">Your answer is saved as soon as you swipe or tap a choice. You can update your evidence reason after seeing feedback. “Unsure” is a valid answer.</p></div>`}
@@ -765,12 +888,15 @@ function nextArticle(){if(!state.feedback)return;state.index++;state.feedback=fa
 function renderExplore(){const cards=ALL_ITEMS.filter(i=>(filter==='all'||i.kind===filter)&&`${i.title} ${i.sourceTitle} ${i.outlet} ${i.author} ${i.topic}`.toLowerCase().includes(query.toLowerCase()));byId('explore-cases').innerHTML=cards.length?cards.map(i=>`<article class="case-tile"><div class="overline">${safe(i.topic.toUpperCase())} · ${i.kind==='claim'?'CLAIM UNDER REVIEW':i.kind==='method'?'RESEARCH TOOL / METHOD':'PUBLISHED REPORT'}</div><h3>${safe(i.title)}</h3><p><strong>${safe(i.outlet)}</strong> · ${safe(i.author)} · ${safe(i.date)}</p><p>${safe(i.summary)}</p><div class="tile-buttons"><a class="source-link" target="_blank" rel="noopener noreferrer" href="${safe(i.url)}">Real article ↗</a><button class="source-link" data-action="research" data-id="${safe(i.id)}">Search topic ↗</button><button class="source-link" data-action="news-search" data-id="${safe(i.id)}">Other news ↗</button><button class="source-link" data-action="author-search" data-id="${safe(i.id)}">Find author ↗</button></div><details><summary>What else should I investigate?</summary><p>${safe(i.corroborationNote)}</p>${i.supporting.map(s=>`<p><a href="${safe(s.url)}" target="_blank" rel="noopener noreferrer">${safe(s.label)} ↗</a></p>`).join('')}<div class="research-search"><input type="search" class="field search-input" id="custom-${safe(i.id)}" value="${safe(i.search)}" aria-label="Custom search query for ${safe(i.title)}"/><button class="btn small-btn dark-btn" data-action="custom-search" data-id="${safe(i.id)}">Search the web ↗</button></div></details></article>`).join(''):'<p class="noresults">No matching cases. Try a different word or filter.</p>';}
 function renderLearn(){byId('learn-grid').innerHTML=LEARN.map((l,i)=>`<article class="learn-card" id="learn-${i}"><div class="learn-icon">${safe(l.icon)}</div><h3>${safe(l.title)}</h3><p>${safe(l.desc)}</p><button data-action="learn" data-i="${i}" type="button" aria-expanded="false">Try this skill +</button><div class="try"><strong>Try this:</strong> ${safe(l.task)}</div></article>`).join('')}
 function renderRefs(){byId('reference-items').innerHTML=ALL_ITEMS.map((item,i)=>`<div class="ref-item">[${i+1}] ${safe(item.author)}, “${safe(item.sourceTitle)},” <em>${safe(item.outlet)}</em>, ${safe(item.date)}. <a href="${safe(item.url)}" target="_blank" rel="noopener noreferrer">${safe(item.url)}</a>. ${item.kind==='claim'?'<em>Used to investigate a viral claim, not presented as the claim’s publisher.</em>':''}</div>`).join('')}
-function assessmentScore(answers){if(!Array.isArray(answers))return null;return answers.filter((a,i)=>Number(a)===ASSESSMENT[i].answer).length}
-function assessmentReview(kind,answers){
- const isPre=kind==='pre';if(!Array.isArray(answers))return '';
- return `<div class="assessment-review"><h4>${isPre?'Before-quiz answers':'After-quiz answers'} · ${assessmentScore(answers)}/3 correct</h4>${ASSESSMENT.map((a,i)=>{const selected=Number(answers[i]),correct=selected===a.answer;return `<div class="review-question"><div class="review-header"><strong>Question ${i+1}: ${safe(a.q)}</strong><span class="verdict ${correct?'correct':'incorrect'}">${correct?'✓ Correct':'✕ Incorrect'}</span></div><p>Your answer: ${safe(a.options[selected]??'No answer')}</p>${correct?'':`<p><strong>Correct answer:</strong> ${safe(a.options[a.answer])}</p>`}<p class="muted">${safe(['Check original datasets and how statistics were collected, not popularity or how surprising a number sounds.','Verify images with their origin, visual context, and independent photos or video—not solely an AI detector.','Judge individual reporting by its verifiable evidence and independent confirmation, not the outlet name alone.'][i])}</p></div>`}).join('')}</div>`;
+function assessmentScore(answers,record=state){
+ if(!Array.isArray(answers)||answers.length!==3)return null;
+ return answers.filter((a,i)=>Number(a)===postQuestions(record)[i].answer).length;
 }
-
+function assessmentReview(kind,answers,record=state){
+ if(!Array.isArray(answers))return '';
+ const isPre=kind==='pre',questions=postQuestions(record);
+ return `<div class="assessment-review"><h4>${isPre?'Before-quiz answers':'After-quiz answers'} · ${assessmentScore(answers,record)}/3 correct</h4>${questions.map((a,i)=>{const selected=Number(answers[i]),correct=selected===a.answer;return `<div class="review-question"><div class="review-header"><strong>Question ${i+1}: ${safe(a.q)}</strong><span class="verdict ${correct?'correct':'incorrect'}">${correct?'✓ Correct':'✕ Incorrect'}</span></div><p>Your answer: ${safe(a.options[selected]??'No answer')}</p>${correct?'':`<p><strong>Correct answer:</strong> ${safe(a.options[a.answer])}</p>`}<p class="muted">${safe(a.explanation)}</p></div>`}).join('')}</div>`;
+}
 
 function renderResults(){
  const root=byId('results-content');if(state.stage!=='complete'){
@@ -787,9 +913,9 @@ function exportCsv(){
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='newsmatch-my-anonymous-responses.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('CSV downloaded. It contains anonymous judgments and scores, not private notes. Share it with your group only if you want to.');
 }
 function replay(){newParticipant()}
-function beginQuiz(){state.quizIds=selectionForParticipant(group.nextNumber);state.shareConsent=false;if(!/^nm-[a-f0-9]{32}$/.test(state.session))state.session=baseState().session;state.stage='quiz';state.index=0;state.responses=[];state.pre=null;state.post=null;state.preDraft=[];state.postDraft=[];state.feedback=false;persist();navigate('quiz');notify('Swipe or tap your answer on Article 1 of 8.')}
+function beginQuiz(){state.quizIds=selectionForParticipant(group.nextNumber);state.postIds=selectPostQuestions();state.shareConsent=false;if(!/^nm-[a-f0-9]{32}$/.test(state.session))state.session=baseState().session;state.stage='quiz';state.index=0;state.responses=[];state.pre=null;state.post=null;state.preDraft=[];state.postDraft=[];state.feedback=false;persist();navigate('quiz');notify('Swipe or tap your answer on Article 1 of 8.')}
 function saveAssessment(form){
- const answers=ASSESSMENT.map((q,i)=>form.querySelector('input[name="q'+i+'"]:checked')?.value);
+ const answers=postQuestions(state).map((q,i)=>form.querySelector('input[name="q'+i+'"]:checked')?.value);
  const missing=answers.findIndex(x=>x===undefined);
  if(missing>=0){const error=byId('post-error');if(error)error.hidden=false;const question=byId('post-question-'+missing);question?.classList.add('assessment-missing');question?.scrollIntoView({block:'center',behavior:'smooth'});question?.querySelector('input')?.focus();notify('Question '+(missing+1)+' needs an answer before you can continue.');return;}
  state.post=answers;state.postDraft=[...answers];state.stage='complete';state.feedback=false;if(!archiveCompleted()){state.stage='post';notify('Your quiz could not be archived. Check browser storage and try again.');return;}persist();localStatus();navigate('results');notify('Saved automatically as Anonymous '+state.anonymousNumber+'. Your group dashboard has been updated!');
@@ -803,7 +929,7 @@ document.addEventListener('input',e=>{if(e.target.id==='filter-cases'){query=e.t
 document.addEventListener('change',e=>{
  if(e.target.matches('#post-form input[type="radio"]')){
   const form=e.target.closest('form');const kind='post';
-  state[kind+'Draft']=ASSESSMENT.map((_,i)=>form.querySelector('input[name="q'+i+'"]:checked')?.value ?? null);
+  state[kind+'Draft']=postQuestions(state).map((_,i)=>form.querySelector('input[name="q'+i+'"]:checked')?.value ?? null);
   const count=state[kind+'Draft'].filter(x=>x!==null).length;const counter=byId(kind+'-count');if(counter)counter.textContent=count+' of 3 answered';
   byId(kind+'-question-'+Number(e.target.name.slice(1)))?.classList.remove('assessment-missing');
   const err=byId(kind+'-error');if(err&&count===3)err.hidden=true;
